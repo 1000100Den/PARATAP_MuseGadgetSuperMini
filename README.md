@@ -5,15 +5,21 @@ ESP32-S3 SuperMini（ESP32-S3FH4R2: Flash 4MB / PSRAM 2MB）を、Meta公式 Mus
 
 ## 状態
 
-**Light移植は完了し、実機で稼働中**（2026-12-05）。
+**Light移植は完了し、実機で稼働中**（2026-12-05）。さらに **ble.\*（近傍BLEスキャン・通信）の
+有効化まで完了**し、2台が稼働している。
 
 - 対象ボード: ESP32-S3 SuperMini ×6台を実測し、全台が Flash 4MB / PSRAM 2MB であることを確認
-- ビルド: アプリ 0x161000 bytes / factory パーティション 0x3E0000 に対し **64% free**（check_sizes）
+- ビルド: light1 はアプリ 0x161000 bytes / factory 0x3E0000 に対し **64% free**、
+  ble.\* 有効化版（light2-ble1）は 0x171000 bytes で **62.8% free**（check_sizes）
 - 実機検証: 書き込み・起動・PSRAM認識・BLE advertising・LED（GPIO48 WS2812）・ボタンを確認
 - ペアリング完了: Muse にガジェットとして登録されオンライン稼働中
   - model_id: `paratap-esp32-s3-supermini`
   - model_name: `PARATAP ESP32-S3 SuperMini`
   - firmware version: `1.0.0+g7e79a38c.dirty`（SDK @ 7e79a38 + 本移植）
+- 運用構成: 1台目＝機能拡張検証用（light1）、2台目＝常駐ノード（light2-ble1、ble.\* 有効）
+- ble.\* の実証: 登録コマンドに ble.state／scan／connect／read／write／subscribe 等10件が出現し、
+  ble.scan で近傍デバイスの検出を確認。BLE常駐の内部RAMコストは実測で約38〜51K
+  （接続時 min 73K、light1 の 124K と対比）
 
 ## 移植内容
 

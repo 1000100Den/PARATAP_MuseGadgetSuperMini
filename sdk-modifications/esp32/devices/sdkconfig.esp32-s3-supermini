@@ -58,3 +58,15 @@ CONFIG_SPIRAM_SPEED_80M=y
 # The BLE controller already takes ~70 KB of internal RAM on the S3; keep the
 # NimBLE host's allocations in PSRAM so pairing has room.
 CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL=y
+
+# Keep BLE up beside Wi-Fi and the Noise session after setup, so Muse can
+# drive the radio through the ble.* commands (main/ble_commands.c): scan,
+# connect, GATT read/write/subscribe. Same recipe as the shipped
+# tools/coexist/sdkconfig.ble-persist, folded into this overlay. The basic
+# GATT service takes one connection; three host connections leaves room for
+# it plus Muse's own centrals (tools/coexist/sdkconfig.nimble-tuned uses 3).
+# Costs roughly 40 KB of internal RAM while running; the host allocations
+# are already in PSRAM (above).
+CONFIG_HOMEHUB_BLE_PERSISTENT=y
+CONFIG_HOMEHUB_BLE_COMMANDS=y
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=3

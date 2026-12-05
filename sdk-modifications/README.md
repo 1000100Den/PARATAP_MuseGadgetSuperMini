@@ -7,7 +7,7 @@
 
 | ファイル | 種別 | 内容 |
 |---|---|---|
-| `esp32/devices/sdkconfig.esp32-s3-supermini` | 新規 | SuperMini用オーバーレイ（LED GPIO48、ボタンGPIO0、Flash 4MB DIO、PSRAM QUAD、CYD用4MB単一アプリテーブル流用、独自 model_id/name） |
+| `esp32/devices/sdkconfig.esp32-s3-supermini` | 新規 | SuperMini用オーバーレイ（LED GPIO48、ボタンGPIO0、Flash 4MB DIO、PSRAM QUAD、CYD用4MB単一アプリテーブル流用、独自 model_id/name、BLE常駐＋ble.* 有効化） |
 | `supermini-port.patch` | 変更 | `esp32/tools/board.sh`（ボード登録＋usage行範囲の拡張）、`esp32/devices/README.md`、`esp32/README.md`、`esp32/AGENTS.md`（各1〜2行の追加） |
 
 注: `devices/README.md` の Features マトリクス列は未追加（意図的な保留。機能に影響なし）。

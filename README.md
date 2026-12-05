@@ -16,7 +16,9 @@ ESP32-S3 SuperMini（ESP32-S3FH4R2: Flash 4MB / PSRAM 2MB）を、Meta公式 Mus
   - model_id: `paratap-esp32-s3-supermini`
   - model_name: `PARATAP ESP32-S3 SuperMini`
   - firmware version: `1.0.0+g7e79a38c.dirty`（SDK @ 7e79a38 + 本移植）
-- 運用構成: 1台目＝機能拡張検証用（light1）、2台目＝常駐ノード（light2-ble1、ble.\* 有効）
+- 運用構成: 1台目＝機能拡張検証用（light1）、2台目＝常駐ノード（light2-ble1、ble.\* 有効、
+  Wi-Fi AP 付近に設置。安定性調査と LED 表示に関する既知の問題は
+  `docs/build-and-verification.md` を参照）
 - ble.\* の実証: 登録コマンドに ble.state／scan／connect／read／write／subscribe 等10件が出現し、
   ble.scan で近傍デバイスの検出を確認。BLE常駐の内部RAMコストは実測で約38〜51K
   （接続時 min 73K、light1 の 124K と対比）

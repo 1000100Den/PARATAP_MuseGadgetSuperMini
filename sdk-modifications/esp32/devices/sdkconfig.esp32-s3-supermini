@@ -1,0 +1,60 @@
+# Copyright (c) Meta Platforms, Inc. and affiliates.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# ESP32-S3 SuperMini (generic clone board, ESP32-S3FH4R2):
+# 4 MB embedded flash (XMC), 2 MB embedded quad (QSPI) PSRAM, an onboard
+# WS2812 addressable RGB LED on GPIO48, the BOOT button on GPIO0, and the
+# S3's own USB-Serial/JTAG on USB-C (no UART bridge). Load last, after
+# sdkconfig.defaults (see README.md in this directory).
+# Sources: chip, flash and PSRAM measured on all six units on hand with
+# esptool chip_id (ESP32-S3 QFN56 rev v0.2, "Embedded Flash 4MB (XMC)",
+# "Embedded PSRAM 2MB (AP_3v3)", 40 MHz crystal, USB-Serial/JTAG);
+# LED pin from community SuperMini pinouts. The LED pin is not yet
+# confirmed on the real board.
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_MUSE_DEVICE_MODEL_ID="paratap-esp32-s3-supermini"
+CONFIG_MUSE_DEVICE_MODEL_NAME="PARATAP ESP32-S3 SuperMini"
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+
+# The onboard WS2812 addressable LED.
+CONFIG_HOMEHUB_LED_BACKEND_DEVKIT_GPIO27=y
+CONFIG_HOMEHUB_LED_STRIP_GPIO=48
+# Green first, as WS2812s usually are; unlike the C5 DevKitC-1's LED.
+CONFIG_HOMEHUB_LED_RGB_ORDER=n
+# BOOT button, active low.
+CONFIG_HOMEHUB_BUTTON_GPIO=0
+
+# 4 MB flash with the CYD single-app partition table (no OTA). The table
+# is chip-independent (nvs 0x11000/0x6000, phy_init 0x17000/0x1000,
+# factory 0x20000/0x3E0000); this board has PSRAM, so none of the CYD
+# overlay's no-PSRAM lines are copied here.
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_cyd_4mb.csv"
+# DIO is the safe mode for this board's embedded flash part; its QIO
+# support is not confirmed from a primary source.
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE="4MB"
+
+# Quad PSRAM (the FH4R2's embedded PSRAM is QSPI). Do not copy the
+# S3-DevKitC-1 overlay's octal lines: that is an N8R8 module property.
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_QUAD=y
+CONFIG_SPIRAM_MODE_OCT=n
+CONFIG_SPIRAM_SPEED_80M=y
+
+# The BLE controller already takes ~70 KB of internal RAM on the S3; keep the
+# NimBLE host's allocations in PSRAM so pairing has room.
+CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL=y

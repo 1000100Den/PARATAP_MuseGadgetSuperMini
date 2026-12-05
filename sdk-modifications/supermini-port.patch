@@ -1,0 +1,79 @@
+diff --git a/esp32/AGENTS.md b/esp32/AGENTS.md
+index 19e95f2..4852bcb 100644
+--- a/esp32/AGENTS.md
++++ b/esp32/AGENTS.md
+@@ -48,6 +48,7 @@ before adding a feature to one.
+ | ESP32-C5 DevKitC-1 (default) | `esp32c5` | none | `tools/board.sh devkit` |
+ | ESP32-C6 devkit without PSRAM | `esp32c6` | `devices/sdkconfig.c6-nopsram` | `tools/board.sh c6-nopsram` |
+ | Espressif ESP32-S3-DevKitC-1 v1.1 (N8R8) | `esp32s3` | `devices/sdkconfig.espressif-s3-devkitc-1` | `tools/board.sh espressif-s3-devkitc-1` |
++| ESP32-S3 SuperMini (ESP32-S3FH4R2) | `esp32s3` | `devices/sdkconfig.esp32-s3-supermini` | `tools/board.sh esp32-s3-supermini` |
+ | ideaspark ESP32 + 1.9" ST7789 | `esp32` | `devices/sdkconfig.ideaspark` | `tools/board.sh ideaspark` |
+ | OLIGHKER-ESP32-AIO-01-EPD420-4C-MUSE | `esp32` | `devices/sdkconfig.olighker-esp32-aio-01-epd420-4c-muse` | `tools/board.sh olighker-esp32-aio-01-epd420-4c-muse` |
+ | Waveshare ESP32-C6-LCD-1.47 | `esp32c6` | `devices/sdkconfig.waveshare-c6-lcd-147` | `tools/board.sh waveshare-c6-lcd-147` |
+diff --git a/esp32/README.md b/esp32/README.md
+index 003357c..f5a2486 100644
+--- a/esp32/README.md
++++ b/esp32/README.md
+@@ -285,6 +285,7 @@ serial logs because its vendor LED ring is not a Muse status indicator.
+ | ESP32-C5 DevKitC-1 | Status light and button | `idf.py build` |
+ | ESP32-C6 devkit without PSRAM | Status light and button | `tools/board.sh c6-nopsram build` |
+ | Espressif ESP32-S3-DevKitC-1 | Status light and button | `tools/board.sh espressif-s3-devkitc-1 build` |
++| ESP32-S3 SuperMini | Status light and button | `tools/board.sh esp32-s3-supermini build` |
+ | ideaspark ESP32 with 1.9" display | Status on screen, images | `tools/board.sh ideaspark build` |
+ | [OLIGHKER-ESP32-AIO-01-EPD420-4C-MUSE](devices/olighker-esp32-aio-01-epd420-4c-muse.md) | Four-color e-paper status and images | `tools/board.sh olighker-esp32-aio-01-epd420-4c-muse build` |
+ | Waveshare ESP32-C6-LCD-1.47 | Status on screen, images | `tools/board.sh waveshare-c6-lcd-147 build` |
+diff --git a/esp32/devices/README.md b/esp32/devices/README.md
+index 3c0db8a..d66a5b2 100644
+--- a/esp32/devices/README.md
++++ b/esp32/devices/README.md
+@@ -32,6 +32,7 @@ session to Muse. The rest depends on the hardware.
+ | **ESP32-C5 DevKitC-1** | ESP32-C5 | None (RGB status light) | 8 MB / 8 MB | [Espressif docs](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c5/esp32-c5-devkitc-1/index.html) | [DigiKey](https://www.digikey.com/en/products/result?keywords=ESP32-C5-DevKitC-1) |
+ | **ESP32-C6 devkit without PSRAM** | ESP32-C6 | None (RGB status light) | 8 MB or more / none | [Espressif docs](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c6/esp32-c6-devkitc-1/user_guide.html) | — |
+ | **Espressif ESP32-S3-DevKitC-1 (N8R8)** | ESP32-S3 | None (RGB status light) | 8 MB / 8 MB | [Espressif docs](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide_v1.1.html) | — |
++| **ESP32-S3 SuperMini (ESP32-S3FH4R2)** | ESP32-S3 | None (RGB status light) | 4 MB / 2 MB | — | — |
+ | **ideaspark ESP32 with 1.9" display** | ESP32 | 1.9" 170×320 LCD | 16 MB / none | — | [Amazon](https://www.amazon.com/s?k=ideaspark+ESP32+1.9+inch+ST7789) |
+ | **[OLIGHKER-ESP32-AIO-01-EPD420-4C-MUSE](olighker-esp32-aio-01-epd420-4c-muse.md)** | ESP32 | 4.2″ 400×300 four-color e-paper | 4 MB / none | [Panel wiki](https://olighker.com/wiki/4.2_inch_E-Paper_4c_Display) | — |
+ | **Waveshare ESP32-C6-LCD-1.47** | ESP32-C6 | 1.47" 172×320 LCD (ST7789) | 4 MB / none | [Waveshare wiki](https://www.waveshare.com/wiki/ESP32-C6-LCD-1.47) | [Waveshare](https://www.waveshare.com/esp32-c6-lcd-1.47.htm) |
+@@ -1029,6 +1030,7 @@ board's overlays, in order:
+ | ESP32-C5 DevKitC-1 | `esp32c5` | none | `idf.py build` |
+ | ESP32-C6 devkit without PSRAM | `esp32c6` | [`devices/sdkconfig.c6-nopsram`](sdkconfig.c6-nopsram) | `tools/board.sh c6-nopsram build` |
+ | ESP32-S3-DevKitC-1 | `esp32s3` | [`devices/sdkconfig.espressif-s3-devkitc-1`](sdkconfig.espressif-s3-devkitc-1) | `tools/board.sh espressif-s3-devkitc-1 build` |
++| ESP32-S3 SuperMini | `esp32s3` | [`devices/sdkconfig.esp32-s3-supermini`](sdkconfig.esp32-s3-supermini) | `tools/board.sh esp32-s3-supermini build` |
+ | ideaspark ESP32 | `esp32` | [`devices/sdkconfig.ideaspark`](sdkconfig.ideaspark) | `tools/board.sh ideaspark build` |
+ | Waveshare C6 LCD 1.47 | `esp32c6` | [`devices/sdkconfig.waveshare-c6-lcd-147`](sdkconfig.waveshare-c6-lcd-147) | `tools/board.sh waveshare-c6-lcd-147 build` |
+ | [OLIGHKER-ESP32-AIO-01-EPD420-4C-MUSE](olighker-esp32-aio-01-epd420-4c-muse.md) | `esp32` | [`devices/sdkconfig.olighker-esp32-aio-01-epd420-4c-muse`](sdkconfig.olighker-esp32-aio-01-epd420-4c-muse) | `tools/board.sh olighker-esp32-aio-01-epd420-4c-muse build` |
+diff --git a/esp32/tools/board.sh b/esp32/tools/board.sh
+index cc2b7f5..1088656 100755
+--- a/esp32/tools/board.sh
++++ b/esp32/tools/board.sh
+@@ -49,6 +49,8 @@
+ #   c6-nopsram ESP32-C6 devkit without PSRAM (status LED on GPIO8, no display)
+ #   espressif-s3-devkitc-1
+ #              ESP32-S3-DevKitC-1 v1.1 N8R8 (status LED, no display)
++#   esp32-s3-supermini
++#              ESP32-S3 SuperMini (ESP32-S3FH4R2, status LED, no display)
+ #   waveshare-c6-lcd-147
+ #              Waveshare ESP32-C6-LCD-1.47 with a 172x320 status screen
+ #   waveshare-s3-epaper-154
+@@ -62,7 +64,7 @@
+ # matching serial port, if there is exactly one.
+ set -euo pipefail
+ 
+-usage() { sed -n '16,62p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
++usage() { sed -n '16,64p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+ 
+ [ $# -ge 1 ] || usage 2
+ case "$1" in -h|--help) usage ;; esac
+@@ -143,6 +145,12 @@ case "$BOARD" in
+     # USB-to-UART port works too; pass it explicitly.
+     PORTS="/dev/cu.usbmodem* /dev/ttyACM*"
+     ;;
++  esp32-s3-supermini)
++    TARGET=esp32s3
++    DEFAULTS="$DEFAULTS;devices/sdkconfig.$BOARD"
++    # The S3's own USB-Serial-JTAG on USB-C; there is no UART bridge.
++    PORTS="/dev/cu.usbmodem* /dev/ttyACM*"
++    ;;
+   waveshare-s3-epaper-154|waveshare-s3-epaper-154g|waveshare-s3-lcd-35)
+     TARGET=esp32s3
+     DEFAULTS="$DEFAULTS;devices/sdkconfig.$BOARD"

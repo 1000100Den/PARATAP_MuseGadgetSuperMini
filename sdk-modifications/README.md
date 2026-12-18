@@ -7,8 +7,9 @@
 
 | ファイル | 種別 | 内容 |
 |---|---|---|
-| `esp32/devices/sdkconfig.esp32-s3-supermini` | 新規 | SuperMini用オーバーレイ（LED GPIO48、ボタンGPIO0、Flash 4MB DIO、PSRAM QUAD、CYD用4MB単一アプリテーブル流用、独自 model_id/name、BLE常駐＋ble.* 有効化） |
-| `supermini-port.patch` | 変更 | `esp32/tools/board.sh`（ボード登録＋usage行範囲の拡張）、`esp32/devices/README.md`、`esp32/README.md`、`esp32/AGENTS.md`（各1〜2行の追加） |
+| `esp32/devices/sdkconfig.esp32-s3-supermini` | 新規 | SuperMini用オーバーレイ（LED GPIO48、ボタンGPIO0、Flash 4MB DIO、PSRAM QUAD、CYD用4MB単一アプリテーブル流用、独自 model_id/name、BLE常駐＋ble.* 有効化＋radio拡張有効化） |
+| `esp32/main/radio_ext.c` / `radio_ext.h` | 新規 | radio拡張（radio.wifi_scan／radio.rssi／radio.ble_presence）。`CONFIG_PARATAP_RADIO_EXT` で有効化 |
+| `supermini-port.patch` | 変更 | ボード登録（`esp32/tools/board.sh`、README/AGENTS行追加）に加え、radio拡張のフック: `main/app.c`（ディスパッチ・初期化）、`main/noise_control.cpp`（コマンド登録）、`main/ble_commands.c`（集計中の ble.scan busy）、`main/wifi_mgr.c/.h`（BSSID単位スキャンAPI追加）、`main/CMakeLists.txt`、`main/Kconfig.projbuild`（`PARATAP_RADIO_EXT`） |
 
 注: `devices/README.md` の Features マトリクス列は未追加（意図的な保留。機能に影響なし）。
 
@@ -19,6 +20,7 @@ SDK を上記コミットでクローンした状態で:
 ```sh
 # SDK ルートで
 cp /path/to/this/dir/esp32/devices/sdkconfig.esp32-s3-supermini esp32/devices/
+cp /path/to/this/dir/esp32/main/radio_ext.c /path/to/this/dir/esp32/main/radio_ext.h esp32/main/
 git apply /path/to/this/dir/supermini-port.patch
 ```
 

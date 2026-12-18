@@ -42,6 +42,241 @@ index 3c0db8a..d66a5b2 100644
  | ideaspark ESP32 | `esp32` | [`devices/sdkconfig.ideaspark`](sdkconfig.ideaspark) | `tools/board.sh ideaspark build` |
  | Waveshare C6 LCD 1.47 | `esp32c6` | [`devices/sdkconfig.waveshare-c6-lcd-147`](sdkconfig.waveshare-c6-lcd-147) | `tools/board.sh waveshare-c6-lcd-147 build` |
  | [OLIGHKER-ESP32-AIO-01-EPD420-4C-MUSE](olighker-esp32-aio-01-epd420-4c-muse.md) | `esp32` | [`devices/sdkconfig.olighker-esp32-aio-01-epd420-4c-muse`](sdkconfig.olighker-esp32-aio-01-epd420-4c-muse) | `tools/board.sh olighker-esp32-aio-01-epd420-4c-muse build` |
+diff --git a/esp32/main/CMakeLists.txt b/esp32/main/CMakeLists.txt
+index f8ce30c..5056894 100644
+--- a/esp32/main/CMakeLists.txt
++++ b/esp32/main/CMakeLists.txt
+@@ -20,6 +20,7 @@ set(GADGET_SRCS
+     "ble_central.c"
+     "ble_client.c"
+     "ble_commands.c"
++    "radio_ext.c"
+     "ble_coex.c"
+     "pipeline_bench.cpp"
+     "ghash32.c"
+diff --git a/esp32/main/Kconfig.projbuild b/esp32/main/Kconfig.projbuild
+index 0d96596..aa81566 100644
+--- a/esp32/main/Kconfig.projbuild
++++ b/esp32/main/Kconfig.projbuild
+@@ -333,6 +333,18 @@ menu "ESP32 Device SDK"
+             central, observer and GATT client roles
+             (tools/coexist/sdkconfig.nimble-tuned keeps them).
+ 
++    config PARATAP_RADIO_EXT
++        bool "PARATAP radio extension commands (radio.*)"
++        depends on HOMEHUB_BLE_COMMANDS
++        default n
++        help
++            Adds radio.wifi_scan (per-BSSID AP scan while connected),
++            radio.rssi (connected AP signal history) and
++            radio.ble_presence (continuous low-duty BLE presence
++            aggregation with iBeacon/Eddystone parsing), using only the
++            built-in antenna (main/radio_ext.c). While the presence
++            aggregation runs, ble.scan refuses with busy.
++
+     config HOMEHUB_BLE_THROUGHPUT_TEST
+         bool "BLE throughput test characteristic"
+         depends on HOMEHUB_BLE_PERSISTENT
+diff --git a/esp32/main/app.c b/esp32/main/app.c
+index d7d0545..e2586d5 100644
+--- a/esp32/main/app.c
++++ b/esp32/main/app.c
+@@ -68,6 +68,9 @@
+ #if CONFIG_HOMEHUB_BLE_COMMANDS
+ #include "ble_commands.h"
+ #endif
++#if CONFIG_PARATAP_RADIO_EXT
++#include "radio_ext.h"
++#endif
+ #include "ble_server.h"
+ #include "resetup_gap.h"
+ #include "helper_task.h"
+@@ -3389,6 +3392,11 @@ static cJSON *on_ws_command(
+         return command_error("safe_mode", "SAFE mode: the Link's commands are off until it restarts normally");
+     }
+ #endif
++#if CONFIG_PARATAP_RADIO_EXT
++    if (radio_ext_handles(command)) {
++        return radio_ext_handle(command, params, request_id, session_generation);
++    }
++#endif
+ #if CONFIG_HOMEHUB_BLE_COMMANDS
+     if (ble_commands_handles(command)) {
+         return ble_commands_handle(command, params, request_id, session_generation);
+@@ -4992,6 +5000,9 @@ void app_run(void) {
+ #if CONFIG_HOMEHUB_BLE_COMMANDS
+     ble_commands_init(&s_ble_cmd_ops);
+ #endif
++#if CONFIG_PARATAP_RADIO_EXT
++    radio_ext_init();
++#endif
+ #if CONFIG_HOMEHUB_BLE_PERSISTENT
+     ble_basic_register();
+ #endif
+diff --git a/esp32/main/ble_commands.c b/esp32/main/ble_commands.c
+index 64a0a74..63a153c 100644
+--- a/esp32/main/ble_commands.c
++++ b/esp32/main/ble_commands.c
+@@ -29,6 +29,9 @@
+ #include <string.h>
+ 
+ #include "ble_client.h"
++#if CONFIG_PARATAP_RADIO_EXT
++#include "radio_ext.h"
++#endif
+ 
+ #ifndef BLE_COMMANDS_HOST_TEST
+ #include "esp_heap_caps.h"
+@@ -429,6 +432,13 @@ static int by_rssi(const void *a, const void *b) {
+ }
+ 
+ static cJSON *cmd_scan(const cJSON *params) {
++#if CONFIG_PARATAP_RADIO_EXT
++    // NimBLE allows one discovery procedure at a time; the presence
++    // aggregation (radio.ble_presence) owns it while running.
++    if (radio_ext_ble_presence_running())
++        return error_result("busy",
++            "BLE presence aggregation is running; stop it with radio.ble_presence first");
++#endif
+     long ms = SCAN_DEFAULT_MS, limit = 20;
+     if (!get_int(params, "duration_ms", 100, SCAN_MAX_MS, &ms)) {
+         return error_result("invalid_params", "duration_ms must be 100-30000");
+diff --git a/esp32/main/noise_control.cpp b/esp32/main/noise_control.cpp
+index 5063474..85d00e5 100644
+--- a/esp32/main/noise_control.cpp
++++ b/esp32/main/noise_control.cpp
+@@ -15,6 +15,9 @@
+  */
+ 
+ #include "ble_commands.h"
++#if CONFIG_PARATAP_RADIO_EXT
++#include "radio_ext.h"
++#endif
+ #include "noise_control.h"
+ #if CONFIG_MUSE_WASM_APPS
+ #include "muse_apps.h"
+@@ -2379,6 +2382,9 @@ static char *build_register_json(void) {
+ #if CONFIG_HOMEHUB_BLE_COMMANDS
+     ble_commands_register(commands);
+ #endif
++#if CONFIG_PARATAP_RADIO_EXT
++    radio_ext_register(commands);
++#endif
+ #if CONFIG_MUSE_BOOTGUARD_SAFE_LINK_QUIET
+     // SAFE mode on a build without musegadgets: link.register lists
+     // only what says how the device is.
+diff --git a/esp32/main/wifi_mgr.c b/esp32/main/wifi_mgr.c
+index 9debb14..86037cf 100644
+--- a/esp32/main/wifi_mgr.c
++++ b/esp32/main/wifi_mgr.c
+@@ -680,6 +680,76 @@ int wifi_mgr_scan(wifi_scan_entry_t *out, int max_entries, uint8_t channel,
+     return n;
+ }
+ 
++int wifi_mgr_scan_records(wifi_scan_record_t *out, int max_entries,
++                          uint8_t channel, int *total) {
++    if (total) *total = 0;
++    if (!s_inited || !out || max_entries <= 0) return -1;
++
++    for (int i = 0; i < 20 && !atomic_load(&s_sta_idle)
++                    && !wifi_mgr_is_connected(); i++) {
++        vTaskDelay(pdMS_TO_TICKS(50));
++    }
++    if (xSemaphoreTake(s_scan_mutex, 0) != pdTRUE) {
++        ESP_LOGI(TAG, "scan already in progress, skipping records scan");
++        return -1;
++    }
++    if (atomic_load_explicit(&s_connect_pending, memory_order_acquire)) {
++        ESP_LOGI(TAG, "wifi connect pending, skipping records scan");
++        xSemaphoreGive(s_scan_mutex);
++        return -1;
++    }
++    wifi_scan_config_t sc = {
++        .channel = channel,
++        .show_hidden = true,
++        .scan_type = WIFI_SCAN_TYPE_ACTIVE,
++        .scan_time.active = { .min = 0, .max = 0 },
++    };
++    esp_err_t err = esp_wifi_scan_start(&sc, true);
++    if (atomic_load_explicit(&s_connect_pending, memory_order_acquire)) {
++        ESP_LOGI(TAG, "records scan cancelled for pending wifi connect");
++        esp_wifi_clear_ap_list();
++        xSemaphoreGive(s_scan_mutex);
++        return -1;
++    }
++    if (err != ESP_OK) {
++        ESP_LOGW(TAG, "records scan_start failed: %s", esp_err_to_name(err));
++        xSemaphoreGive(s_scan_mutex);
++        return -1;
++    }
++    uint16_t found = 0;
++    esp_wifi_scan_get_ap_num(&found);
++    if (total) *total = found;
++    uint16_t want = found > max_entries ? (uint16_t)max_entries : found;
++    int n = 0;
++    if (want > 0) {
++        wifi_ap_record_t *recs = calloc(want, sizeof(*recs));
++        if (!recs) {
++            esp_wifi_clear_ap_list();
++            xSemaphoreGive(s_scan_mutex);
++            return -1;
++        }
++        // Records come back sorted by RSSI desc (see wifi_mgr_scan).
++        esp_wifi_scan_get_ap_records(&want, recs);
++        for (int i = 0; i < want; i++) {
++            wifi_scan_record_t *o = &out[n++];
++            memset(o, 0, sizeof(*o));
++            strncpy(o->ssid, (const char *)recs[i].ssid, sizeof(o->ssid) - 1);
++            memcpy(o->bssid, recs[i].bssid, sizeof(o->bssid));
++            o->channel = recs[i].primary;
++            o->rssi = recs[i].rssi;
++            o->auth_mode = (uint8_t)recs[i].authmode;
++            o->ftm_responder = recs[i].ftm_responder;
++            o->ftm_initiator = recs[i].ftm_initiator;
++            o->phy = (uint8_t)((recs[i].phy_11b ? 1 : 0) | (recs[i].phy_11g ? 2 : 0) |
++                               (recs[i].phy_11n ? 4 : 0) | (recs[i].phy_11ax ? 8 : 0));
++        }
++        free(recs);
++    }
++    xSemaphoreGive(s_scan_mutex);
++    ESP_LOGI(TAG, "records scan: %d of %d APs", n, (int)found);
++    return n;
++}
++
+ int wifi_mgr_scan_and_cache(void) {
+     wifi_scan_entry_t fresh[MAX_CACHED_SCANS];
+     int n = wifi_mgr_scan(fresh, MAX_CACHED_SCANS, 0, NULL);
+diff --git a/esp32/main/wifi_mgr.h b/esp32/main/wifi_mgr.h
+index 51bad95..265a90f 100644
+--- a/esp32/main/wifi_mgr.h
++++ b/esp32/main/wifi_mgr.h
+@@ -66,6 +66,26 @@ bool wifi_mgr_joining(char *ssid, size_t cap);
+ int wifi_mgr_scan(wifi_scan_entry_t *out, int max_entries, uint8_t channel,
+                   const char *target_ssid);
+ 
++// One raw per-BSSID scan record, for radio.wifi_scan (main/radio_ext.c).
++typedef struct {
++    char ssid[33];
++    uint8_t bssid[6];
++    uint8_t channel;
++    int8_t rssi;
++    uint8_t auth_mode;      // wifi_auth_mode_t
++    bool ftm_responder;
++    bool ftm_initiator;
++    uint8_t phy;            // bitmask: 1=11b, 2=11g, 4=11n, 8=11ax
++} wifi_scan_record_t;
++
++// Synchronous scan returning raw per-BSSID records (hidden SSIDs included),
++// strongest first, under the same radio exclusion as wifi_mgr_scan().
++// channel 0 scans every channel. *total (when given) gets how many APs the
++// scan found before the max_entries cap. Returns the count written, or -1
++// if no scan ran (another scan or a connect had the radio).
++int wifi_mgr_scan_records(wifi_scan_record_t *out, int max_entries,
++                          uint8_t channel, int *total);
++
+ // Run a scan and store the results in the internal cache. Returns count.
+ int wifi_mgr_scan_and_cache(void);
+ 
 diff --git a/esp32/tools/board.sh b/esp32/tools/board.sh
 index cc2b7f5..1088656 100755
 --- a/esp32/tools/board.sh

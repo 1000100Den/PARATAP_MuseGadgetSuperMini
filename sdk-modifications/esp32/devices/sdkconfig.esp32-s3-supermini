@@ -70,3 +70,7 @@ CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL=y
 CONFIG_HOMEHUB_BLE_PERSISTENT=y
 CONFIG_HOMEHUB_BLE_COMMANDS=y
 CONFIG_BT_NIMBLE_MAX_CONNECTIONS=3
+
+# PARATAP radio extension: radio.wifi_scan / radio.rssi / radio.ble_presence
+# (main/radio_ext.c), built-in antenna only.
+CONFIG_PARATAP_RADIO_EXT=y
